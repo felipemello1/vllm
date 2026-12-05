@@ -49,6 +49,7 @@ restorer; the existing buffer-write semantics are unchanged.
 - **Rows:** row `i` is position `routed_experts_prompt_start + i` of `prompt_token_ids + output_token_ids`.
 - **dtype:** `uint8` for at most 256 experts, else `uint16`; logical expert IDs.
 - Filled only when the request finishes. `None` if the flag is off or the request aborted before any forward pass.
+- With `distributed_executor_backend="external_launcher"`, every tensor-parallel rank runs its own engine, and only the first one returns rows. The other ranks return `None`.
 
 ```python
 import base64, io

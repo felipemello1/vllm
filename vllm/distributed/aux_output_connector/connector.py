@@ -19,6 +19,7 @@ from vllm.distributed.aux_output_connector.object_store import (
     aux_salt_dir,
     client_cache_salt,
 )
+from vllm.distributed.parallel_state import get_tp_group
 from vllm.logger import init_logger
 from vllm.model_executor.layers.fused_moe.routed_experts_capturer import (
     get_routed_experts_bytes_per_token,
@@ -108,7 +109,15 @@ def create_aux_output_scheduler_connector(
     if key_prefix is not None:
         return ObjectAuxOutputSchedulerConnector(kv_cache_manager, key_prefix)
     num_objects = retained_objects(vllm_config, kv_cache_manager.kv_cache_config)[0]
-    return InlineAuxOutputSchedulerConnector(kv_cache_manager, num_objects)
+    # With external_launcher, every TP rank runs a scheduler, but only the
+    # first TP rank's worker keeps rows.
+    receives_rows = (
+        vllm_config.parallel_config.distributed_executor_backend != "external_launcher"
+        or get_tp_group().is_first_rank
+    )
+    return InlineAuxOutputSchedulerConnector(
+        kv_cache_manager, num_objects, receives_rows=receives_rows
+    )
 
 
 AuxObject = tuple[str, int, int]
@@ -257,8 +266,11 @@ class InlineAuxOutputSchedulerConnector(AuxOutputSchedulerConnector):
         self,
         kv_cache_manager: KVCacheManager,
         num_objects: int,
+        *,
+        receives_rows: bool = True,
     ) -> None:
         super().__init__(kv_cache_manager)
+        self._receives_rows = receives_rows
         # Number of hashes already sent to the worker for each active request.
         self._sent_hash_counts: dict[str, int] = {}
         self._kv_cached: OrderedDict[ExternalBlockHash, Sequence[BlockHash]] = (
@@ -407,6 +419,8 @@ class InlineAuxOutputSchedulerConnector(AuxOutputSchedulerConnector):
             block = maybe_convert_block_hash(block_hash)
             if block not in self._kv_cached:
                 self._rowless[block] = block_hash
+        if not self._receives_rows:
+            return None
         assert output is not None and request_id in output, (
             f"auxiliary output worker output is missing {request_id}"
         )

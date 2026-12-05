@@ -18,6 +18,7 @@ from tests.distributed.aux_output_connector.utils import fake_store, wait_for_wr
 from tests.v1.core.test_async_scheduler import PipelinedEngine
 from tests.v1.core.utils import EOS_TOKEN_ID, create_scheduler
 from vllm.config import AuxOutputConfig
+from vllm.distributed.aux_output_connector import connector as aux_connector
 from vllm.distributed.aux_output_connector import worker as aux_worker
 from vllm.distributed.aux_output_connector.connector import (
     AuxOutputConnectorMetadata,
@@ -733,6 +734,35 @@ def test_inline_instance_runs_no_object_code():
         0,
     )
     assert conn.flush_metadata() is None
+
+
+@pytest.mark.parametrize("is_first_rank", [True, False], ids=["first", "later"])
+def test_external_launcher_only_first_tp_rank_expects_rows(monkeypatch, is_first_rank):
+    # With external_launcher every TP rank runs a scheduler, but only the first
+    # TP rank's worker keeps rows, so the other schedulers return none.
+    monkeypatch.setattr(
+        aux_connector,
+        "get_tp_group",
+        lambda: SimpleNamespace(is_first_rank=is_first_rank),
+    )
+    scheduler = create_scheduler()
+    vllm_config = scheduler.vllm_config
+    vllm_config.parallel_config.distributed_executor_backend = "external_launcher"
+    scheduler.aux_output_connector = create_aux_output_scheduler_connector(
+        vllm_config, scheduler.kv_cache_manager
+    )
+    scheduler.add_request(_requests(["r"], 40, 2)[0])
+    scheduler_output = scheduler.schedule()
+    # A worker output with no rows.
+    model_output = _model_output(scheduler_output, {"r": [0]})
+
+    if is_first_rank:
+        with pytest.raises(AssertionError, match="worker output is missing r"):
+            scheduler.update_from_output(scheduler_output, model_output)
+        return
+
+    outputs = scheduler.update_from_output(scheduler_output, model_output)
+    assert outputs[0].outputs[0].routed_experts is None
 
 
 @pytest.mark.parametrize(

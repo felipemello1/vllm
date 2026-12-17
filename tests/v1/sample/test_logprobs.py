@@ -1776,7 +1776,7 @@ def test_chunked_prompt_logprobs_match_unchunked(
     num_logprobs = vocab_size if num_prompt_logprobs == -1 else num_prompt_logprobs
     expected = compute_topk_scores(logits, num_logprobs, prompt_token_ids)
     assert token_ids.dtype == torch.int32
-    torch.testing.assert_close(token_ids, expected.logprob_token_ids.to(torch.int32))
+    torch.testing.assert_close(token_ids, expected.logprob_token_ids)
     torch.testing.assert_close(logprobs, expected.logprobs)
     torch.testing.assert_close(ranks, expected.selected_token_ranks)
 

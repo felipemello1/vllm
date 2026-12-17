@@ -191,7 +191,7 @@ def compute_topk_scores(
     )
     is_tensor = isinstance(cu_num_logits, torch.Tensor)
     return LogprobsTensors(
-        logprob_token_ids=logprob_token_ids,
+        logprob_token_ids=logprob_token_ids.to(torch.int32),
         logprobs=scores,
         selected_token_ranks=token_ranks,
         cu_num_generated_tokens=None if is_tensor else cu_num_logits,
@@ -316,7 +316,7 @@ def masked_stash_write(
     """
     n = slots.shape[0]
     pad = stash.logprobs.shape[-1] - new.logprobs.shape[1]
-    ids = F.pad(new.logprob_token_ids.to(torch.int64), (0, pad))
+    ids = F.pad(new.logprob_token_ids.to(torch.int32), (0, pad))
     lps = F.pad(new.logprobs, (0, pad), value=float("-inf"))
     ranks = new.selected_token_ranks.to(torch.int64).view(n, -1)
     W = ranks.shape[1]

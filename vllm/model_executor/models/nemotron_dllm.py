@@ -690,7 +690,7 @@ class MaskedDiffusionSampler:
         if max_logprobs > 0:
             shape = (max_num_reqs, self.canvas_length, 1 + max_logprobs)
             self._topk_stash = LogprobsTensors(
-                logprob_token_ids=torch.zeros(shape, dtype=torch.int64, device=device),
+                logprob_token_ids=torch.zeros(shape, dtype=torch.int32, device=device),
                 logprobs=torch.full(shape, float("-inf"), device=device),
                 selected_token_ranks=torch.zeros(
                     shape[:2], dtype=torch.int64, device=device
@@ -831,8 +831,8 @@ class MaskedDiffusionSampler:
         req_idx = async_tensor_h2d(req_idx_np.astype(np.int64), device=device)
         slots = async_tensor_h2d(slots_np.astype(np.int64), device=device)
 
-        ids = torch.zeros(n, CL, width, dtype=torch.int64, device=device)
-        ids[..., 0] = sampled[req_idx].to(torch.int64)
+        ids = torch.zeros(n, CL, width, dtype=torch.int32, device=device)
+        ids[..., 0] = sampled[req_idx]
         lps = torch.full((n, CL, width), float("-inf"), device=device)
         lps[..., 0] = states.unmask_logprobs[slots]
         ranks = states.unmask_ranks[slots].to(torch.int64)

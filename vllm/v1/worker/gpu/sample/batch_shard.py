@@ -602,7 +602,7 @@ def _unpack_logprobs_kernel(
         cols = tl.arange(0, BLOCK_SIZE)
         mask = cols < num_logprob_cols
         src_ids_row = gathered_ids_ptr + src * gathered_ids_stride
-        ids = tl.load(src_ids_row + cols, mask=mask)
+        ids = tl.load(src_ids_row + cols, mask=mask).to(tl.int32)
         tl.store(logprob_token_ids_ptr + dst * num_logprob_cols + cols, ids, mask=mask)
         rank = tl.load(src_ids_row + num_logprob_cols)
         tl.store(selected_token_ranks_ptr + dst, rank)
@@ -659,7 +659,7 @@ def _gather_logprobs_tensors(
     num_reqs = global_batch.num_reqs
     num_logits = int(global_batch.cu_num_logits_np[-1])
     logprob_token_ids = torch.empty(
-        num_logits, num_logprob_cols, dtype=torch.int64, device=device
+        num_logits, num_logprob_cols, dtype=torch.int32, device=device
     )
     logprobs = torch.empty(
         num_logits, num_logprob_cols, dtype=torch.float32, device=device

@@ -325,10 +325,8 @@ def compute_prompt_logprobs_with_chunking(
             result.logprob_token_ids[:, 0] = tgt_token_ids
             result.logprobs[:, 0].masked_fill_(oov_mask, float("-inf"))
             result.selected_token_ranks.masked_fill_(oov_mask, vocab_size + 1)
-            # Return token_ids as int32 to reduce peak memory usage.
             if num_logits == num_tokens:
-                logprob_token_ids = result.logprob_token_ids.to(torch.int32)
-                return logprob_token_ids, result.logprobs, result.selected_token_ranks
+                return result[:3]
             if token_ids is None:
                 size = num_tokens, result.logprobs.shape[1]
                 token_ids = prompt_token_ids.new_empty(size, dtype=torch.int32)

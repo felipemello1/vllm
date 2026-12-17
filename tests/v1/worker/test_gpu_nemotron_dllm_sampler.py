@@ -119,6 +119,7 @@ def test_mixed_logprobs_reach_the_commit_step_without_a_host_sync(
 
     half = CANVAS_LEN // 2
     lists = out.logprobs_tensors.tolists()
+    assert lists.logprob_token_ids.dtype == np.int32
     for i, k in enumerate(num_logprobs):
         revealed = torch.cat((first[i, :half], converged[i, half:]))
         tokens = out.sampled_token_ids[i].to(torch.int64).cpu()

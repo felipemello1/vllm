@@ -120,7 +120,7 @@ class SamplingMaskLists(NamedTuple):
 
 
 class LogprobsTensors(NamedTuple):
-    # [num_reqs x num_generated_tokens, max_num_logprobs + 1]
+    # [num_reqs x num_generated_tokens, max_num_logprobs + 1], int32
     logprob_token_ids: torch.Tensor
     # [num_reqs x num_generated_tokens, max_num_logprobs + 1]
     logprobs: torch.Tensor

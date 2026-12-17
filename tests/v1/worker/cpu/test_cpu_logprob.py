@@ -49,7 +49,7 @@ def test_cpu_output_logprobs(logits_mode: bool) -> None:
         [2, 0, 1],
         [1, 3, 1],
     ]
-    assert output.logprob_token_ids.dtype == torch.int64
+    assert output.logprob_token_ids.dtype == torch.int32
     expected_scores = torch.tensor([[1.0, 4.0, 2.0], [2.0, 3.0, 2.0]])
     if not logits_mode:
         expected_scores -= torch.logsumexp(logits.float(), dim=-1, keepdim=True)

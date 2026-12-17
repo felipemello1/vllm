@@ -151,7 +151,7 @@ def compute_topk_scores(
 
     is_tensor = isinstance(cu_num_logits, torch.Tensor)
     return LogprobsTensors(
-        logprob_token_ids=logprob_token_ids,
+        logprob_token_ids=logprob_token_ids.to(torch.int32),
         logprobs=logprobs,
         selected_token_ranks=sampled_ranks,
         cu_num_generated_tokens=None if is_tensor else cu_num_logits,

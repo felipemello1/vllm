@@ -564,7 +564,7 @@ def test_gather_sampler_output_logprobs_and_nans(logprobs_dims: tuple[int, int])
 
     local_outputs: list[SamplerOutput | None] = []
     local_batches: list[InputBatch] = []
-    expected_ids = torch.zeros(num_logits, num_cols, dtype=torch.int64)
+    expected_ids = torch.zeros(num_logits, num_cols, dtype=torch.int32)
     expected_logprobs = torch.full(
         (num_logits, num_cols), float("-inf"), dtype=torch.float32
     )
@@ -579,7 +579,7 @@ def test_gather_sampler_output_logprobs_and_nans(logprobs_dims: tuple[int, int])
         rows = torch.from_numpy(_owned_rows(cu, owned))
         # Rank 0 sends fewer columns (pad path), rank 1 more (truncate path).
         local_cols = num_cols - 1 if rank == 0 else num_cols + 2
-        ids = rows[:, None] * 10 + torch.arange(local_cols)[None, :]
+        ids = (rows[:, None] * 10 + torch.arange(local_cols)[None, :]).to(torch.int32)
         logprobs = ids.float() * 0.5
         ranks_t = rows + 7
         nans = (rows % 4).to(torch.int32)
@@ -656,6 +656,7 @@ def test_gather_sampler_output_logprobs_and_nans(logprobs_dims: tuple[int, int])
         assert torch.equal(out.num_nans.cpu(), expected_nans)
         lp = out.logprobs_tensors
         assert lp is not None
+        assert lp.logprob_token_ids.dtype == torch.int32
         assert torch.equal(lp.logprob_token_ids.cpu(), expected_ids)
         assert torch.equal(lp.logprobs.cpu(), expected_logprobs)
         assert torch.equal(lp.selected_token_ranks.cpu(), expected_ranks)

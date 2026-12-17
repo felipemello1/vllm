@@ -192,7 +192,9 @@ def test_stashed_logprobs_match_compute_topk_scores(
     )
 
     stash_w = 1 + max(num_logprobs, max_ids) + 2
-    stash_ids = torch.full((max_reqs, cl, stash_w), 77, device="cuda")
+    stash_ids = torch.full(
+        (max_reqs, cl, stash_w), 77, dtype=torch.int32, device="cuda"
+    )
     stash_lps = torch.ones(max_reqs, cl, stash_w, device="cuda")
     stash_ranks = torch.full((max_reqs, cl), 99, device="cuda")
     stash_converged_logprobs(

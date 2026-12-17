@@ -230,6 +230,7 @@ def test_constrained_reads_report_their_allowed_ids_without_a_host_sync(
     out = with_gpu_sync_check(sampler)(hs, _make_batch(num_reqs, [canvas_len] * 2))
 
     lists = out.logprobs_tensors.tolists()
+    assert lists.logprob_token_ids.dtype == np.int32
     for i in range(num_reqs):
         lp = lists.slice_request(i, canvas_len)
         tokens = out.sampled_token_ids[i, :canvas_len].tolist()

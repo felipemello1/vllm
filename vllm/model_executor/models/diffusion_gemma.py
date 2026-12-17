@@ -1180,7 +1180,7 @@ class DiffusionSampler:
         # Fixed width, allocated before memory profiling.
         shape = (max_num_reqs, self.canvas_length, 1 + MAX_LOGPROB_TOKEN_IDS)
         self._logprob_stash = LogprobsTensors(
-            logprob_token_ids=torch.zeros(shape, dtype=torch.int64, device=device),
+            logprob_token_ids=torch.zeros(shape, dtype=torch.int32, device=device),
             logprobs=torch.full(shape, float("-inf"), device=device),
             selected_token_ranks=torch.zeros(
                 shape[:2], dtype=torch.int64, device=device
@@ -1394,7 +1394,7 @@ class DiffusionSampler:
                         allowed.unsqueeze(0).expand(n * W, -1),
                     ),
                     dim=1,
-                ),
+                ).to(torch.int32),
                 logprobs=torch.cat((sel_lp, lp), dim=1),
                 selected_token_ranks=ranks,
             )

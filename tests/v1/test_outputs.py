@@ -63,6 +63,28 @@ def test_logprobs_tensors_tolists_with_tensor_boundaries():
     assert sliced.sampled_token_ranks.tolist() == [3]
 
 
+@pytest.mark.parametrize("dtype", [torch.int64, torch.int32])
+@pytest.mark.parametrize(
+    "token_ids",
+    [
+        pytest.param([[7, 0], [2**31 - 1, -1]], id="int32-limits"),
+        pytest.param([], id="no-rows"),
+    ],
+)
+def test_logprobs_tensors_tolists_returns_int32_token_ids(dtype, token_ids):
+    """`FlatLogprobs` range-checks every append whose token ids are not int32."""
+    token_ids = torch.tensor(token_ids, dtype=dtype).view(-1, 2)
+    tensors = LogprobsTensors(
+        token_ids, torch.zeros(token_ids.shape), torch.arange(len(token_ids))
+    )
+
+    lists = tensors.tolists()
+
+    assert lists.logprob_token_ids.dtype == np.int32
+    assert lists.logprob_token_ids.shape == token_ids.shape
+    assert lists.logprob_token_ids.tolist() == token_ids.tolist()
+
+
 def test_sampling_mask_lists_to_nested_list():
     mask = SamplingMaskLists(
         token_ids=np.array([10, 11, 12, 20, 21]),

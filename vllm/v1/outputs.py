@@ -36,7 +36,7 @@ else:
 
 
 class LogprobsLists(NamedTuple):
-    # [num_reqs x num_generated_tokens, max_num_logprobs + 1]
+    # [num_reqs x num_generated_tokens, max_num_logprobs + 1], int32
     logprob_token_ids: np.ndarray
     # [num_reqs x num_generated_tokens, max_num_logprobs + 1]
     logprobs: np.ndarray
@@ -140,7 +140,8 @@ class LogprobsTensors(NamedTuple):
             else:
                 cu_num_generated_tokens = self.cu_num_generated_tokens
         return LogprobsLists(
-            self.logprob_token_ids.cpu().numpy(),
+            # `FlatLogprobs` stores int32 ids and range-checks other dtypes per append.
+            self.logprob_token_ids.cpu().numpy().astype(np.int32, copy=False),
             self.logprobs.cpu().numpy(),
             self.selected_token_ranks.cpu().numpy(),
             cu_num_generated_tokens,
